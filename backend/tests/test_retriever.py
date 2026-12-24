@@ -1,7 +1,7 @@
 import unittest
 
 from app.rag.chunker import CodeChunk
-from app.rag.retriever import BM25Retriever, tokenize
+from app.rag.retriever import BM25Retriever
 
 
 def make_chunk(text: str, path: str = "app.py", start_line: int = 1) -> CodeChunk:
@@ -15,17 +15,6 @@ def make_chunk(text: str, path: str = "app.py", start_line: int = 1) -> CodeChun
     )
 
 
-class TokenizeTest(unittest.TestCase):
-    def test_splits_snake_case_and_camel_case(self) -> None:
-        self.assertEqual(
-            tokenize("health_check getHealth"),
-            ["health", "check", "get", "health"],
-        )
-
-    def test_removes_stop_words(self) -> None:
-        self.assertEqual(tokenize("where is the health endpoint?"), ["health", "endpoint"])
-
-
 class BM25RetrieverTest(unittest.TestCase):
     def setUp(self) -> None:
         self.health = make_chunk(
@@ -36,8 +25,12 @@ class BM25RetrieverTest(unittest.TestCase):
             "def pay_invoice(invoice_id):\n    return charge(invoice_id)\n",
             path="app/payments.py",
         )
+        self.camel = make_chunk(
+            "def getHealthStatus():\n    return True\n",
+            path="app/status.py",
+        )
         self.retriever = BM25Retriever()
-        self.retriever.add_chunks([self.health, self.payment])
+        self.retriever.add_chunks([self.health, self.payment, self.camel])
 
     def test_finds_health_endpoint(self) -> None:
         results = self.retriever.search("where is the health endpoint?", k=5)
@@ -52,6 +45,13 @@ class BM25RetrieverTest(unittest.TestCase):
 
         self.assertGreaterEqual(len(results), 1)
         self.assertEqual(results[0][0].path, "app/payments.py")
+
+    def test_finds_snake_case_and_camel_case(self) -> None:
+        invoice_results = self.retriever.search("invoice", k=5)
+        self.assertEqual(invoice_results[0][0].path, "app/payments.py")
+
+        status_results = self.retriever.search("health status", k=5)
+        self.assertEqual(status_results[0][0].path, "app/status.py")
 
     def test_respects_k(self) -> None:
         results = self.retriever.search("health", k=1)
