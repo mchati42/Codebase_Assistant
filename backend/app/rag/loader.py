@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import Iterator
 
+from app.rag.chunker import EXTENSION_TO_LANGUAGE
+
 IGNORED_DIRS = {
     ".git",
     "node_modules",
@@ -11,20 +13,7 @@ IGNORED_DIRS = {
     "build",
 }
 
-ALLOWED_EXTENSIONS = {
-    ".py",
-    ".js",
-    ".jsx",
-    ".ts",
-    ".tsx",
-    ".java",
-    ".go",
-    ".rs",
-    ".c",
-    ".h",
-    ".cpp",
-    ".hpp",
-}
+ALLOWED_EXTENSIONS: set[str] = set(EXTENSION_TO_LANGUAGE)
 
 
 def iter_source_files(root: Path) -> Iterator[Path]:
