@@ -16,21 +16,21 @@ class Settings(BaseSettings):
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     embedding_dim: int = 384
 
-    # Cloud LLM defaults. Local Qwen remains available only when explicitly selected.
-    generator_provider: str = "workers_ai"
+    # Free fast hosted LLM defaults (Pollinations, no API key needed).
+    generator_provider: str = "openai_compatible"
     generator_model: str = "@cf/qwen/qwen2.5-coder-32b-instruct"
-    generator_max_tokens: int = 700
+    generator_max_tokens: int = 300
     generator_timeout_seconds: float = 60.0
     cloudflare_account_id: str | None = None
     cloudflare_api_token: str | None = None
     groq_api_key: str | None = None
     groq_model: str = "openai/gpt-oss-120b"
-    openai_compat_api_key: str | None = None
-    openai_compat_base_url: str | None = None
-    openai_compat_model: str = "openai/gpt-4.1-mini"
+    openai_compat_api_key: str | None = "not-needed"
+    openai_compat_base_url: str | None = "https://text.pollinations.ai/openai"
+    openai_compat_model: str = "openai-fast"
 
     chunk_size: int = 500
-    default_top_k: int = 5
+    default_top_k: int = 3
 
     # Guardrails for Render's 512 MB free instance and Neon's 1 GB free storage.
     max_repository_files: int = 1000

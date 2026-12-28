@@ -1,7 +1,7 @@
 import shutil
-import subprocess
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -20,38 +20,64 @@ class GithubServiceTest(unittest.TestCase):
         with self.assertRaises(RepositoryCloneError):
             clone_github_repository("https://github.com/owner")
 
-    @patch("app.services.github_service.subprocess.run")
-    def test_clone_command_uses_url_and_depth(self, run_mock) -> None:
-        run_mock.return_value = subprocess.CompletedProcess([], 0, "", "")
-        parent = Path(tempfile.mkdtemp(prefix="clone-test-"))
-        try:
-            with patch(
-                "app.services.github_service.tempfile.mkdtemp",
-                return_value=str(parent),
-            ):
-                target = clone_github_repository(
-                    "https://github.com/example/repo"
-                )
-            self.assertEqual(target, parent / "repo")
-            args = run_mock.call_args.args[0]
+    def test_downloads_and_extracts_github_archive(self) -> None:
+        def fake_download(url: str, destination: Path) -> None:
             self.assertEqual(
-                args[:4],
-                ["git", "clone", "--depth", "1"],
+                url, "https://github.com/example/repo/archive/HEAD.zip"
             )
-            self.assertEqual(args[4], "https://github.com/example/repo")
-        finally:
-            shutil.rmtree(parent, ignore_errors=True)
+            with zipfile.ZipFile(destination, "w") as archive:
+                archive.writestr("repo-abc123/hello.py", "print('hi')\n")
+                archive.writestr("repo-abc123/pkg/mod.py", "x = 1\n")
 
-    @patch("app.services.github_service.subprocess.run")
-    def test_clone_failure_raises_clear_error(self, run_mock) -> None:
-        run_mock.side_effect = subprocess.CalledProcessError(
-            128,
-            ["git", "clone"],
-            stderr="fatal: repository not found",
-        )
-        with self.assertRaises(RepositoryCloneError) as ctx:
-            clone_github_repository("https://github.com/example/missing")
+        with patch(
+            "app.services.github_service._download_archive",
+            side_effect=fake_download,
+        ):
+            target = clone_github_repository(
+                "https://github.com/example/repo.git"
+            )
+        try:
+            self.assertEqual(target.name, "repo")
+            self.assertEqual(
+                (target / "hello.py").read_text(), "print('hi')\n"
+            )
+            self.assertEqual((target / "pkg" / "mod.py").read_text(), "x = 1\n")
+        finally:
+            shutil.rmtree(target.parent, ignore_errors=True)
+
+    def test_download_failure_raises_clear_error_and_cleans_up(self) -> None:
+        parent = Path(tempfile.mkdtemp(prefix="clone-test-"))
+        with patch(
+            "app.services.github_service.tempfile.mkdtemp",
+            return_value=str(parent),
+        ), patch(
+            "app.services.github_service._download_archive",
+            side_effect=RepositoryCloneError(
+                "Could not clone repository: repository not found"
+            ),
+        ):
+            with self.assertRaises(RepositoryCloneError) as ctx:
+                clone_github_repository("https://github.com/example/missing")
         self.assertIn("repository not found", str(ctx.exception))
+        self.assertFalse(parent.exists())
+
+    def test_rejects_unsafe_archive_path(self) -> None:
+        def fake_download(url: str, destination: Path) -> None:
+            with zipfile.ZipFile(destination, "w") as archive:
+                archive.writestr("../evil.py", "bad\n")
+
+        parent = Path(tempfile.mkdtemp(prefix="clone-test-"))
+        with patch(
+            "app.services.github_service.tempfile.mkdtemp",
+            return_value=str(parent),
+        ), patch(
+            "app.services.github_service._download_archive",
+            side_effect=fake_download,
+        ):
+            with self.assertRaises(RepositoryCloneError) as ctx:
+                clone_github_repository("https://github.com/example/repo")
+        self.assertIn("unsafe archive path", str(ctx.exception))
+        self.assertFalse(parent.exists())
 
 
 if __name__ == "__main__":

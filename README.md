@@ -2,7 +2,7 @@
 
 A multi-page codebase RAG app: register an account, index a public GitHub repository, ask questions about its code, and open clickable source citations that highlight the exact cited lines.
 
-The production deployment target is **Netlify** (React + Vite) → **Render** (FastAPI) → **Neon PostgreSQL** + a fast free LLM API (Pollinations by default; Gemini/Cloudflare/Groq optional).
+The free production deployment target (no credit card required) is **Netlify** (React + Vite) → **FastAPI Cloud** (FastAPI) → **Neon PostgreSQL** + a fast free LLM API (Pollinations by default; Gemini/Cloudflare/Groq optional). See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for click-by-click steps.
 
 ## Quick start — run locally in one command
 
@@ -68,7 +68,7 @@ For a fast local answer engine, `backend/.env` defaults to Pollinations (`GENERA
 Browser (Netlify React app)
         │ HTTPS + Authorization: Bearer <app token>
         ▼
-FastAPI on Render
+FastAPI on FastAPI Cloud (free Hobby plan)
   ├── auth + ownership + guardrails
   ├── RAG retrieval (BM25 + hashing vectors + rerank)
   ├── persisted source API
@@ -105,7 +105,7 @@ Only the backend holds secrets and talks to the database and LLM API. The browse
 │   ├── public/_redirects
 │   └── package.json
 ├── netlify.toml
-├── render.yaml
+├── render.yaml                 # optional Render alternative (may require a card)
 ├── .env.example
 └── DEPLOYMENT.md
 ```
@@ -193,7 +193,7 @@ Retrieval evaluation on the backend repository (9 questions, k=5):
 | Vector | 0.778 | 0.704 |
 | Hybrid + rerank | 0.889 | 0.726 |
 
-Browser E2E was also run locally against Chrome with a stand-in generator: register, logout/login, profile update, GitHub indexing, chat, refresh persistence, follow-up, clickable source viewer, multiple/delete conversations, user isolation, and mobile layout all passed. The stand-in generator substitutes only the remote Workers AI call; real Cloudflare inference requires credentials and was not tested here.
+Browser E2E was also run locally against Chrome with a stand-in generator: register, logout/login, profile update, GitHub indexing, chat, refresh persistence, follow-up, clickable source viewer, multiple/delete conversations, user isolation, and mobile layout all passed. The stand-in generator substitutes only the remote LLM HTTP call, so no API key was needed for the E2E run.
 
 ## Configuration
 
@@ -213,13 +213,13 @@ See [`.env.example`](./.env.example). Important production values:
 
 ## Free-tier limitations (verify current provider docs before launch)
 
-- **Render Free:** 512 MB RAM / 0.1 CPU, sleeps after 15 minutes idle and takes about a minute to wake, ephemeral disk, 750 instance hours/month.
-- **Neon Free:** 1 GB storage, 100 CU-hours/month, 5 GB network transfer/month, scales to zero after 5 minutes idle.
-- **Cloudflare Workers AI Free:** 10,000 Neurons/day shared across usage, resets 00:00 UTC. Qwen2.5-Coder-32B context is 32,768 tokens. A typical RAG request of a few thousand input tokens + hundreds of output tokens costs roughly 150–250 Neurons, so expect only dozens of answers per day on the free allocation. Exceeding it fails until reset unless Workers Paid is enabled.
-- **Netlify Free (credit-based accounts):** 300 credits/month hard limit; plans/credits vary by account age.
+- **FastAPI Cloud Hobby (free, no card):** 0.1 CPU / 500 MiB Nano instances, 180 replica-hours/month, 5 GB outbound data/month, 500 build minutes/month, scales to zero when idle (first request may take a few seconds to wake).
+- **Neon Free (no card):** 1 GB storage, 100 CU-hours/month, 5 GB network transfer/month, scales to zero after 5 minutes idle.
+- **Netlify Free (credit-based accounts):** monthly free credit allowance; plans/credits vary by account age.
+- **Pollinations (free, no key):** anonymous tier, no SLA, possible rate limits under heavy concurrent use. Switch to Gemini, Groq, or Cloudflare Workers AI for better reliability.
 
 These limits make the stack suitable for a hackathon demo or low-traffic portfolio app, not an unlimited public service.
 
 ## Deployment
 
-See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for the step-by-step Neon, Render, Cloudflare, and Netlify setup.
+See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for the click-by-click free setup: Neon database → FastAPI Cloud backend (root directory `backend`) → Netlify frontend (`VITE_API_URL`) → CORS update. No credit card or terminal commands are required.

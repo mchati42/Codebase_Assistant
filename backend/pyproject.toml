@@ -3,7 +3,7 @@ name = "backend"
 version = "0.2.0"
 description = "Codebase Assistant FastAPI backend with hybrid RAG."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.13"
 dependencies = [
     "alembic>=1.16.0",
     "bm25s>=0.3.17",
@@ -40,6 +40,9 @@ pythonpath = ["."]
 dev = [
     "pytest>=9.2.0",
 ]
+
+[tool.fastapi]
+entrypoint = "app.main:app"
 
 [tool.vercel]
 entrypoint = "app.main:app"
