@@ -5,6 +5,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Callable
 
+import re
 import shutil
 
 from sqlalchemy import and_, select
@@ -30,6 +31,65 @@ from app.services.github_service import (
 )
 
 NOT_ENOUGH_INFORMATION = "Not enough information."
+
+_CAMEL_RE = re.compile(r"([a-z0-9])([A-Z])")
+_TOKEN_RE = re.compile(r"[A-Za-z0-9]+")
+_CITATION_RE = re.compile(r"\[(\d+)\]")
+_QUESTION_STOPWORDS = {
+    "a", "about", "an", "and", "are", "at", "be", "by", "can", "could",
+    "did", "do", "does", "for", "from", "give", "has", "have", "here", "how",
+    "i", "in", "is", "it", "its", "me", "my", "of", "on", "or", "please",
+    "show", "tell", "that", "the", "their", "them", "then", "there", "these",
+    "they", "this", "those", "to", "use", "used", "using", "was", "we",
+    "were", "what", "when", "where", "which", "who", "why", "will", "with",
+    "would", "you", "your",
+}
+
+
+def _tokens(text: str) -> set[str]:
+    text = _CAMEL_RE.sub(r"\1 \2", text).replace("_", " ")
+    return {token.lower() for token in _TOKEN_RE.findall(text)}
+
+
+def _tokens_match(left: str, right: str) -> bool:
+    if left == right:
+        return True
+    if min(len(left), len(right)) < 4:
+        return False
+    return left.startswith(right) or right.startswith(left)
+
+
+def _filter_relevant_chunks(
+    question: str,
+    chunks: list[CodeChunk],
+) -> list[CodeChunk]:
+    """Drop chunks that share no meaningful term with the question."""
+    query_tokens = _tokens(question) - _QUESTION_STOPWORDS
+    if not query_tokens:
+        return chunks
+
+    relevant: list[CodeChunk] = []
+    for chunk in chunks:
+        chunk_tokens = _tokens(f"{chunk.path}\n{chunk.text}")
+        if any(
+            _tokens_match(query_token, chunk_token)
+            for query_token in query_tokens
+            for chunk_token in chunk_tokens
+        ):
+            relevant.append(chunk)
+    return relevant
+
+
+def _cited_sources(answer: str, chunks: list[CodeChunk]) -> list[Source]:
+    """Return only sources referenced by the answer, or all if uncited."""
+    cited_indexes: list[int] = []
+    for match in _CITATION_RE.finditer(answer):
+        index = int(match.group(1))
+        if 1 <= index <= len(chunks) and index not in cited_indexes:
+            cited_indexes.append(index)
+    if not cited_indexes:
+        return chunks_to_sources(chunks)
+    return chunks_to_sources([chunks[index - 1] for index in cited_indexes])
 
 
 class RepositoryServiceError(Exception):
@@ -532,15 +592,31 @@ class RepositoryService:
 
         retriever = self._build_retriever(repository_id)
         results = retriever.search(question, k=top_k)
-        if not results:
+        top_chunks = [
+            chunk for chunk, _score in results
+        ]
+        if top_chunks:
+            relevant_chunks = _filter_relevant_chunks(question, top_chunks)
+            # Follow-up questions can be elliptical ("what about that?"); if
+            # there is prior context, fall back to retrieved chunks instead of
+            # refusing purely on lexical overlap.
+            if relevant_chunks or history:
+                top_chunks = relevant_chunks or top_chunks
+            else:
+                top_chunks = []
+
+        if not top_chunks:
             answer = NOT_ENOUGH_INFORMATION
             sources: list[Source] = []
         else:
-            top_chunks = [chunk for chunk, _score in results]
             context = build_context(top_chunks)
             prompt = build_prompt(question, context, history=history)
             answer = self._get_generator().generate(prompt)
-            sources = chunks_to_sources(top_chunks)
+            if "not enough information" in answer.lower():
+                answer = NOT_ENOUGH_INFORMATION
+                sources = []
+            else:
+                sources = _cited_sources(answer, top_chunks)
 
         saved_conversation_id = self._save_exchange(
             repository_id=repository_id,

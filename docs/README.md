@@ -114,94 +114,94 @@ We will build the project step by step.
 
 ### Phase 1 — Project Setup
 
-- [ ] Create the project directory.
-- [ ] Initialize Git.
-- [ ] Initialize the Python backend with `uv`.
-- [ ] Install and configure FastAPI.
-- [ ] Initialize the React frontend.
-- [ ] Configure environment variables.
+- [x] Create the project directory.
+- [x] Initialize Git.
+- [x] Initialize the Python backend with `uv`.
+- [x] Install and configure FastAPI.
+- [x] Initialize the React frontend.
+- [x] Configure environment variables.
 
 ### Phase 2 — Backend API
 
-- [ ] Understand FastAPI application structure.
-- [ ] Create the first API endpoint.
+- [x] Understand FastAPI application structure.
+- [x] Create the first API endpoint.
 - [ ] Understand HTTP methods.
-- [ ] Create repository endpoints.
-- [ ] Create chat endpoints.
-- [ ] Add error handling.
+- [x] Create repository endpoints.
+- [x] Create chat endpoints.
+- [x] Add error handling.
 
 ### Phase 3 — Database
 
-- [ ] Install and configure PostgreSQL.
-- [ ] Connect FastAPI to PostgreSQL.
+- [x] Install and configure PostgreSQL.
+- [x] Connect FastAPI to PostgreSQL.
 - [ ] Create the users table.
-- [ ] Create the repositories table.
-- [ ] Create the conversations table.
-- [ ] Create the messages table.
-- [ ] Define database relationships.
+- [x] Create the repositories table.
+- [x] Create the conversations table.
+- [x] Create the messages table.
+- [x] Define database relationships.
 
 ### Phase 4 — Frontend
 
-- [ ] Initialize React.
+- [x] Initialize React.
 - [ ] Understand React components.
 - [ ] Build the Login page.
-- [ ] Build the Dashboard.
-- [ ] Build repository management.
-- [ ] Build the Chat interface.
-- [ ] Connect React to FastAPI.
+- [x] Build the Dashboard.
+- [x] Build repository management.
+- [x] Build the Chat interface.
+- [x] Connect React to FastAPI.
 
 ### Phase 5 — GitHub Integration
 
-- [ ] Accept a GitHub repository URL.
-- [ ] Validate the repository URL.
-- [ ] Clone the repository.
-- [ ] Read repository files.
-- [ ] Filter unnecessary files and directories.
-- [ ] Prepare source code for indexing.
+- [x] Accept a GitHub repository URL.
+- [x] Validate the repository URL.
+- [x] Clone the repository.
+- [x] Read repository files.
+- [x] Filter unnecessary files and directories.
+- [x] Prepare source code for indexing.
 
 ### Phase 6 — RAG Engine
 
-- [ ] Understand the RAG pipeline.
-- [ ] Implement file loading.
-- [ ] Implement code chunking.
-- [ ] Preserve file paths and line numbers.
-- [ ] Generate embeddings.
-- [ ] Store embeddings in Qdrant.
-- [ ] Implement BM25 search.
-- [ ] Implement vector search.
-- [ ] Implement hybrid search.
-- [ ] Connect the LLM.
-- [ ] Generate answers using retrieved code.
-- [ ] Return source references.
-- [ ] Handle questions without enough evidence.
+- [x] Understand the RAG pipeline.
+- [x] Implement file loading.
+- [x] Implement code chunking.
+- [x] Preserve file paths and line numbers.
+- [x] Generate embeddings.
+- [x] Store embeddings in Qdrant.
+- [x] Implement BM25 search.
+- [x] Implement vector search.
+- [x] Implement hybrid search.
+- [x] Connect the LLM.
+- [x] Generate answers using retrieved code.
+- [x] Return source references.
+- [x] Handle questions without enough evidence.
 
 ### Phase 7 — Background Processing
 
-- [ ] Configure Redis.
-- [ ] Configure Celery.
-- [ ] Create repository indexing tasks.
-- [ ] Process large repositories in the background.
-- [ ] Track indexing status.
+- [x] Configure Redis.
+- [x] Configure Celery.
+- [x] Create repository indexing tasks.
+- [x] Process large repositories in the background.
+- [x] Track indexing status.
 
 ### Phase 8 — Integration and Testing
 
-- [ ] Connect all application components.
-- [ ] Test repository registration.
-- [ ] Test repository indexing.
-- [ ] Test code retrieval.
-- [ ] Test AI answers.
-- [ ] Test source references.
-- [ ] Handle application errors.
-- [ ] Write automated tests.
+- [x] Connect all application components.
+- [x] Test repository registration.
+- [x] Test repository indexing.
+- [x] Test code retrieval.
+- [x] Test AI answers.
+- [x] Test source references.
+- [x] Handle application errors.
+- [x] Write automated tests.
 
 ### Phase 9 — Docker and Deployment
 
-- [ ] Create backend Dockerfile.
-- [ ] Create frontend Dockerfile.
-- [ ] Configure Docker Compose.
-- [ ] Run PostgreSQL, Qdrant, Redis, backend, and frontend.
-- [ ] Test the complete application.
-- [ ] Prepare deployment configuration.
+- [x] Create backend Dockerfile.
+- [x] Create frontend Dockerfile.
+- [x] Configure Docker Compose.
+- [x] Run PostgreSQL, Qdrant, Redis, backend, and frontend.
+- [x] Test the complete application.
+- [x] Prepare deployment configuration.
 
 ## 6. Project Folder Structure
 

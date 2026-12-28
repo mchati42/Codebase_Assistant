@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     generator_timeout_seconds: float = 60.0
     cloudflare_account_id: str | None = None
     cloudflare_api_token: str | None = None
+    groq_api_key: str | None = None
+    groq_model: str = "openai/gpt-oss-120b"
+    openai_compat_api_key: str | None = None
+    openai_compat_base_url: str | None = None
+    openai_compat_model: str = "openai/gpt-4.1-mini"
 
     chunk_size: int = 500
     default_top_k: int = 5

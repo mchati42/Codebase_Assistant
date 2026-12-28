@@ -18,6 +18,13 @@ dependencies = [
     "sqlalchemy>=2.0.59",
 ]
 
+[project.optional-dependencies]
+local = [
+    "transformers>=4.40.0",
+    "torch>=2.2.0",
+    "accelerate>=0.30.0",
+]
+
 [project.scripts]
 backend = "backend:main"
 

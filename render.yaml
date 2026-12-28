@@ -13,20 +13,22 @@ services:
         value: "3.12.8"
       - key: DATABASE_URL
         sync: false
-      - key: CLOUDFLARE_ACCOUNT_ID
-        sync: false
-      - key: CLOUDFLARE_API_TOKEN
-        sync: false
       - key: CORS_ORIGINS
         sync: false
       - key: GENERATOR_PROVIDER
-        value: workers_ai
-      - key: GENERATOR_MODEL
-        value: "@cf/qwen/qwen2.5-coder-32b-instruct"
+        value: openai_compatible
+      - key: OPENAI_COMPAT_BASE_URL
+        value: https://text.pollinations.ai/openai
+      - key: OPENAI_COMPAT_MODEL
+        value: openai-fast
+      - key: OPENAI_COMPAT_API_KEY
+        value: not-needed
       - key: GENERATOR_MAX_TOKENS
-        value: "700"
+        value: "300"
       - key: GENERATOR_TIMEOUT_SECONDS
         value: "60"
+      - key: DEFAULT_TOP_K
+        value: "3"
       - key: EMBEDDING_PROVIDER
         value: hashing
       - key: EMBEDDING_DIM

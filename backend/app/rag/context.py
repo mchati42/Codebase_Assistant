@@ -16,9 +16,12 @@ def build_context(chunks: list[CodeChunk]) -> str:
 
     blocks: list[str] = []
     for index, chunk in enumerate(chunks, start=1):
+        text = chunk.text
+        if len(text) > 1500:
+            text = text[:1500] + "\n...[truncated]"
         blocks.append(
             f"[{index}] {chunk.path}:{chunk.start_line}-{chunk.end_line}\n"
-            f"{chunk.text}"
+            f"{text}"
         )
     return "\n\n".join(blocks)
 
@@ -45,16 +48,16 @@ def build_prompt(
         )
 
     return (
-        "You are a careful codebase assistant. Answer the question using only "
+        "You are a precise codebase assistant. Answer the question using ONLY "
         "the repository context below.\n"
         "Rules:\n"
         "- Use only the provided code context. Never invent files, functions, or behavior.\n"
-        '- If the answer is not in the context, say "Not enough information."\n'
-        "- Explain what the relevant code does and why it works that way.\n"
-        "- Mention the important functions, classes, routes, or data flow you see.\n"
-        "- Write a useful explanation of several short paragraphs or bullet points, "
-        "not a one-line answer. Keep it concise but complete.\n"
-        "- Cite sources with their labels like [1], [2] after the claims they support.\n\n"
+        '- If the context does not directly answer the question, reply exactly: '
+        '"Not enough information." Do not guess.\n'
+        "- Be concise and exact: give the direct answer in 1-3 short sentences. "
+        "Use brief bullets only if listing items. Do not add filler, background, "
+        "or unrequested explanation.\n"
+        "- Cite only the sources that support the answer, using their labels like [1] or [2].\n\n"
         f"{history_section}"
         f"Context:\n{context}\n\n"
         f"Question:\n{question}\n"

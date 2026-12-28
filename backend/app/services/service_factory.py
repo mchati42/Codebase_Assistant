@@ -4,7 +4,13 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import Settings, get_settings
 from app.database.connection import create_session_factory, init_db
 from app.rag.embeddings import build_embedder
-from app.rag.generator import Generator, QwenGenerator, WorkersAIGenerator
+from app.rag.generator import (
+    Generator,
+    GroqGenerator,
+    OpenAICompatibleGenerator,
+    QwenGenerator,
+    WorkersAIGenerator,
+)
 from app.rag.vector_store import InMemoryVectorStore, QdrantVectorStore
 from app.services.auth_service import AuthService
 from app.services.repository_service import RepositoryService
@@ -29,6 +35,33 @@ def build_generator(settings: Settings) -> Generator:
             model_name=settings.generator_model,
             max_new_tokens=settings.generator_max_tokens,
             timeout_seconds=settings.generator_timeout_seconds,
+        )
+    if provider in {"groq"}:
+        return GroqGenerator(
+            api_key=settings.groq_api_key,
+            model_name=settings.groq_model,
+            max_new_tokens=settings.generator_max_tokens,
+            timeout_seconds=settings.generator_timeout_seconds,
+        )
+    if provider in {"openai_compatible", "openai-compatible", "compatible", "github", "github_models", "gemini", "openrouter"}:
+        default_urls = {
+            "github": "https://models.github.ai/inference/chat/completions",
+            "github_models": "https://models.github.ai/inference/chat/completions",
+            "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+            "openrouter": "https://openrouter.ai/api/v1/chat/completions",
+        }
+        base_url = settings.openai_compat_base_url or default_urls.get(provider)
+        if not base_url:
+            raise ValueError(
+                "OPENAI_COMPAT_BASE_URL is required for the openai_compatible provider."
+            )
+        return OpenAICompatibleGenerator(
+            api_key=settings.openai_compat_api_key,
+            base_url=base_url,
+            model_name=settings.openai_compat_model,
+            max_new_tokens=settings.generator_max_tokens,
+            timeout_seconds=settings.generator_timeout_seconds,
+            service_name=provider.replace("_", " ").title(),
         )
     if provider in {"local", "qwen", "transformers"}:
         return QwenGenerator(
