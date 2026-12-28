@@ -1,5 +1,9 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes.about import router as about_router
 from app.api.routes.auth import router as auth_router
@@ -62,6 +66,31 @@ def create_app(
     app.include_router(auth_router)
     app.include_router(repositories_router)
     app.include_router(chat_router)
+
+    if settings.frontend_dist:
+        dist_path = Path(settings.frontend_dist).resolve()
+        index_file = dist_path / "index.html"
+        if index_file.is_file():
+            assets_dir = dist_path / "assets"
+            if assets_dir.is_dir():
+                app.mount(
+                    "/assets",
+                    StaticFiles(directory=assets_dir),
+                    name="assets",
+                )
+
+            @app.get("/{full_path:path}", include_in_schema=False)
+            def serve_frontend(full_path: str) -> FileResponse:
+                if full_path:
+                    candidate = (dist_path / full_path).resolve()
+                    try:
+                        candidate.relative_to(dist_path)
+                    except ValueError:
+                        return FileResponse(index_file)
+                    if candidate.is_file():
+                        return FileResponse(candidate)
+                return FileResponse(index_file)
+
     return app
 
 

@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     allow_local_repositories: bool = True
     auth_token_ttl_days: int = 30
+    frontend_dist: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

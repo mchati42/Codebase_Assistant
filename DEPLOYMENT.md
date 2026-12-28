@@ -60,13 +60,14 @@ Environment variables:
 ```text
 PYTHON_VERSION=3.12.8
 DATABASE_URL=<Neon pooled URL with sslmode=require>
-CLOUDFLARE_ACCOUNT_ID=<Cloudflare account id>
-CLOUDFLARE_API_TOKEN=<Cloudflare Workers AI token>
 CORS_ORIGINS=https://<your-netlify-site>.netlify.app
-GENERATOR_PROVIDER=workers_ai
-GENERATOR_MODEL=@cf/qwen/qwen2.5-coder-32b-instruct
-GENERATOR_MAX_TOKENS=700
+GENERATOR_PROVIDER=openai_compatible
+OPENAI_COMPAT_BASE_URL=https://text.pollinations.ai/openai
+OPENAI_COMPAT_MODEL=openai-fast
+OPENAI_COMPAT_API_KEY=not-needed
+GENERATOR_MAX_TOKENS=300
 GENERATOR_TIMEOUT_SECONDS=60
+DEFAULT_TOP_K=3
 EMBEDDING_PROVIDER=hashing
 EMBEDDING_DIM=384
 ALLOW_LOCAL_REPOSITORIES=false
@@ -120,3 +121,23 @@ Run these against the public URLs with your local computer shut down:
 - Indexing is synchronous inside `POST /repositories`. Guardrails cap files (1,000), chunks (3,000), total source bytes (~25 MB), and per-file size (1 MB). Adjust only with awareness of Render's 512 MB RAM and request duration.
 - Workers AI free daily Neurons are shared and limited; Qwen2.5-Coder-32B can consume the free allowance in dozens of answers depending on context length. If the quota is too small, change `GENERATOR_MODEL` to a cheaper Workers AI code/general model.
 - Netlify free credits may pause the site when exhausted.
+
+## Alternative — Hugging Face Spaces (free, no credit card)
+
+If Render asks for a card, you can host the whole app (frontend + backend) in
+one free Hugging Face Docker Space:
+
+1. Create a free account at https://huggingface.co
+2. Create a **New Space** → **Docker** → Public → Hardware **CPU basic (free)**
+3. In the new Space: **Files → Add file → Upload files** and upload the two
+   files from this repository's `deploy/huggingface/` folder:
+   - `README.md`
+   - `Dockerfile`
+4. In the Space: **Settings → Variables and secrets** → add secret
+   `DATABASE_URL` = your Neon pooled connection string (`...?sslmode=require`)
+5. The Space builds automatically (image build clones this public GitHub repo,
+   builds the React frontend, and serves frontend + FastAPI backend together).
+6. Open your Space URL: `https://<username>-<space-name>.hf.space`
+
+The free Pollinations LLM needs no API key. To update the deployed app after a
+GitHub push, use **Settings → Factory rebuild** (or restart) on the Space.
