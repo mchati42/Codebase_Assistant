@@ -1,0 +1,10 @@
+.venv
+codebase_assistant.db
+.pytest_cache
+__pycache__
+tests
+evaluation
+scripts
+*.pyc
+.env
+.env.*
