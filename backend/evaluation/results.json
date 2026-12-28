@@ -1,0 +1,25 @@
+{
+  "root": "/home/mchati/Opnecode/Codebase_Assistant/backend",
+  "chunks": 332,
+  "k": 5,
+  "metrics": [
+    {
+      "mode": "bm25",
+      "recall_at_k": 0.8888888888888888,
+      "mrr": 0.7037037037037037,
+      "queries": 9
+    },
+    {
+      "mode": "vector",
+      "recall_at_k": 0.7777777777777778,
+      "mrr": 0.7037037037037037,
+      "queries": 9
+    },
+    {
+      "mode": "hybrid+rerank",
+      "recall_at_k": 0.8888888888888888,
+      "mrr": 0.7259259259259259,
+      "queries": 9
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: codebase-assistant-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install --upgrade pip && pip install .
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DATABASE_URL
+        sync: false
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: GENERATOR_PROVIDER
+        value: workers_ai
+      - key: GENERATOR_MODEL
+        value: "@cf/qwen/qwen2.5-coder-32b-instruct"
+      - key: GENERATOR_MAX_TOKENS
+        value: "700"
+      - key: GENERATOR_TIMEOUT_SECONDS
+        value: "60"
+      - key: EMBEDDING_PROVIDER
+        value: hashing
+      - key: EMBEDDING_DIM
+        value: "384"
+      - key: ALLOW_LOCAL_REPOSITORIES
+        value: "false"
+      - key: USE_CELERY
+        value: "false"

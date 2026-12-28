@@ -1,0 +1,38 @@
+[
+  {
+    "question": "where is the health endpoint?",
+    "expected_paths": ["app/api/routes/health.py"]
+  },
+  {
+    "question": "validate repository local path or github url payload",
+    "expected_paths": ["app/schemas/repository.py"]
+  },
+  {
+    "question": "split source code into chunks with line numbers",
+    "expected_paths": ["app/rag/chunker.py"]
+  },
+  {
+    "question": "format retrieved chunks with path line headers and prompt rules",
+    "expected_paths": ["app/rag/context.py"]
+  },
+  {
+    "question": "bm25 lexical search for snake case and camel case identifiers",
+    "expected_paths": ["app/rag/retriever.py"]
+  },
+  {
+    "question": "qdrant vector store upsert and search points",
+    "expected_paths": ["app/rag/vector_store.py"]
+  },
+  {
+    "question": "celery background indexing task for a repository",
+    "expected_paths": ["app/workers/tasks.py"]
+  },
+  {
+    "question": "clone github repository with git depth 1",
+    "expected_paths": ["app/services/github_service.py"]
+  },
+  {
+    "question": "index repository chunks embeddings and store conversation messages",
+    "expected_paths": ["app/services/repository_service.py"]
+  }
+]
