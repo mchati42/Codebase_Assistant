@@ -2,7 +2,52 @@
 
 A multi-page codebase RAG app: register an account, index a public GitHub repository, ask questions about its code, and open clickable source citations that highlight the exact cited lines.
 
-The production deployment target is **Netlify** (React + Vite) → **Render** (FastAPI) → **Neon PostgreSQL** + **Cloudflare Workers AI**.
+The production deployment target is **Netlify** (React + Vite) → **Render** (FastAPI) → **Neon PostgreSQL** + a fast free LLM API (Pollinations by default; Gemini/Cloudflare/Groq optional).
+
+## Quick start — run locally in one command
+
+### Requirements
+- Git
+- `uv` (recommended) **or** Python 3.10+ with `venv`
+- Node.js 20+ and `npm`
+- Internet connection (for dependencies and the free LLM API)
+
+### Run
+```bash
+git clone https://github.com/mchati42/Codebase_Assistant.git
+cd Codebase_Assistant
+./run.sh
+```
+
+Then open **http://localhost:5173** in your browser:
+1. Click **Register** and create an account.
+2. Add a repository: a public GitHub URL (or a local path while `ALLOW_LOCAL_REPOSITORIES=true`).
+3. Wait until status is **ready**, then open **Chat** and ask a question.
+4. Click a source chip to view and highlight the cited code lines.
+
+`./run.sh` automatically:
+- creates `backend/.env` from `.env.example` if missing (no API key needed — defaults to the free Pollinations LLM)
+- installs backend and frontend dependencies if missing
+- starts the backend on **http://localhost:8000** (API docs at `/docs`)
+- starts the frontend on **http://localhost:5173**
+- stops both servers cleanly when you press **Ctrl+C**
+
+Local data uses SQLite (`backend/codebase_assistant.db`) and an in-memory vector store — no PostgreSQL, Redis, Qdrant, or Docker needed for local development.
+
+### Manual start (alternative)
+```bash
+# Terminal 1 — backend
+cd backend
+uv sync
+.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+# Terminal 2 — frontend
+cd frontend
+npm install
+npm run dev
+```
+
+For a fast local answer engine, `backend/.env` defaults to Pollinations (`GENERATOR_PROVIDER=openai_compatible`, `https://text.pollinations.ai/openai`, model `openai-fast`). You can switch to Gemini, Cloudflare Workers AI, Groq, GitHub Models, or the slow local Qwen model — see `.env.example` and `DEPLOYMENT.md`. Run backend tests with `cd backend && .venv/bin/python -m pytest -q`.
 
 ## Features
 
@@ -13,7 +58,7 @@ The production deployment target is **Netlify** (React + Vite) → **Render** (F
 - Chat history loaded from the backend on refresh, multiple conversations per repository, continue/delete conversations, duplicate-send protection.
 - Clickable source chips showing repository, file path, and line range; code viewer reads persisted chunk content (no reliance on ephemeral clone folders) and highlights the referenced lines.
 - Existing RAG pipeline preserved: language-aware loader/chunker, hashing embeddings, BM25 + vector search, RRF, reranking, prompt construction. Recent conversation history is added to follow-up prompts.
-- Hosted answer generation via Cloudflare Workers AI REST API (default `@cf/qwen/qwen2.5-coder-32b-instruct`), with configurable model, timeout, rate-limit, and quota errors. Local Qwen remains optional for local development.
+- Hosted answer generation via any OpenAI-compatible LLM endpoint: free Pollinations by default, with optional Gemini, Cloudflare Workers AI, Groq, GitHub Models, OpenRouter, or slow local Qwen. Includes configurable model, timeout, rate-limit, and quota errors.
 - Guardrails for free-tier limits: allowed file/chunk/byte limits, configured model max output tokens, question length limit, `local_path` disabled in production.
 - Alembic migrations, with automatic adoption of an existing pre-Alembic SQLite database.
 
@@ -28,11 +73,10 @@ FastAPI on Render
   ├── RAG retrieval (BM25 + hashing vectors + rerank)
   ├── persisted source API
   ├──► Neon PostgreSQL (SQLAlchemy + psycopg + Alembic)
-  └──► Cloudflare Workers AI REST API (backend-only token)
-              └── Qwen2.5-Coder-32B-Instruct
+  └──► LLM API (Pollinations by default; Cloudflare/Gemini/Groq optional)
 ```
 
-Only Render holds the Neon connection string and Cloudflare API token. The browser never talks to Neon or Cloudflare directly.
+Only the backend holds secrets and talks to the database and LLM API. The browser never talks to them directly.
 
 ## Project structure
 
@@ -66,20 +110,17 @@ Only Render holds the Neon connection string and Cloudflare API token. The brows
 └── DEPLOYMENT.md
 ```
 
-## Local development
+## Local development (details)
 
 ### Backend
 
 ```bash
 cd backend
 uv sync
-export GENERATOR_PROVIDER=workers_ai
-export CLOUDFLARE_ACCOUNT_ID=...
-export CLOUDFLARE_API_TOKEN=...
-uv run uvicorn app.main:app --reload
+.venv/bin/uvicorn app.main:app --reload
 ```
 
-Defaults use SQLite (`codebase_assistant.db`), in-memory vector store, synchronous indexing, and the offline hashing embedder. For local chat without Cloudflare credentials, set `GENERATOR_PROVIDER=local` and install local extras (`transformers`, `torch`, `accelerate`); those heavy packages are intentionally not default dependencies.
+Defaults use SQLite (`codebase_assistant.db`), in-memory vector store, synchronous indexing, offline hashing embeddings, and the free Pollinations LLM (no API key). To use another provider, edit `backend/.env` (see `.env.example`) — options include Gemini, Cloudflare Workers AI, Groq, GitHub Models, OpenRouter, or local Qwen (requires installing the optional `local` extras: `uv sync --extra local`).
 
 ### Frontend
 
@@ -161,10 +202,11 @@ See [`.env.example`](./.env.example). Important production values:
 | Variable | Production value |
 | --- | --- |
 | `DATABASE_URL` | Neon pooled PostgreSQL URL (`postgresql://...` is normalized to `postgresql+psycopg://`) |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account id |
-| `CLOUDFLARE_API_TOKEN` | Backend-only token with Workers AI permission |
-| `GENERATOR_PROVIDER` | `workers_ai` |
-| `GENERATOR_MODEL` | `@cf/qwen/qwen2.5-coder-32b-instruct` (configurable) |
+| `GENERATOR_PROVIDER` | `openai_compatible` (Pollinations free default) or `gemini`, `groq`, `workers_ai` |
+| `OPENAI_COMPAT_BASE_URL` | `https://text.pollinations.ai/openai` (or `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` for Gemini) |
+| `OPENAI_COMPAT_MODEL` | `openai-fast` (or e.g. `gemini-2.5-flash`) |
+| `OPENAI_COMPAT_API_KEY` | `not-needed` for Pollinations; Gemini/Groq key otherwise |
+| `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN` | only if `GENERATOR_PROVIDER=workers_ai` |
 | `CORS_ORIGINS` | Netlify site origin, e.g. `https://your-site.netlify.app` |
 | `ALLOW_LOCAL_REPOSITORIES` | `false` |
 | `EMBEDDING_PROVIDER` | `hashing` |
