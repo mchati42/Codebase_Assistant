@@ -21,11 +21,22 @@ DATABASE_URL='postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require' uv run ale
 
 The Render start command also runs `alembic upgrade head`.
 
-## 2. Create a Cloudflare Workers AI token
+## 2. (Optional) Choose an answer generator
+By default `render.yaml` uses Pollinations (free, no API key needed):
+`https://text.pollinations.ai/openai`, model `openai-fast`.
+For better reliability after the hackathon, switch to one of these:
 
-1. In the Cloudflare dashboard, copy the Account ID.
-2. Create an API token with the minimum Workers AI permission.
-3. Do not put either value in Netlify or any frontend environment variable.
+- **Google Gemini (free):** key from https://aistudio.google.com/apikey →
+  `GENERATOR_PROVIDER=gemini`,
+  `OPENAI_COMPAT_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`,
+  `OPENAI_COMPAT_MODEL=gemini-2.5-flash`, `OPENAI_COMPAT_API_KEY=<key>`.
+- **Cloudflare Workers AI (free):** `GENERATOR_PROVIDER=workers_ai`,
+  `CLOUDFLARE_ACCOUNT_ID=<id>`, `CLOUDFLARE_API_TOKEN=<token>`,
+  `GENERATOR_MODEL=@cf/qwen/qwen2.5-coder-32b-instruct`.
+- **Groq (free, fast):** `GENERATOR_PROVIDER=groq`, `GROQ_API_KEY=<key>`.
+
+Do not put any API key in Netlify or frontend environment variables.
+If you change generator settings on Render you must redeploy/restart the service.
 
 ## 3. Deploy the backend on Render
 
@@ -33,7 +44,7 @@ Option A — Blueprint:
 
 1. Push the repository to GitHub.
 2. In Render, choose **New → Blueprint** and select the repository. `render.yaml` creates the free Python web service.
-3. Fill the `sync: false` secrets: `DATABASE_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `CORS_ORIGINS` (use a temporary value, then replace with the Netlify URL in step 5).
+3. Fill the `sync: false` secrets: `DATABASE_URL` and `CORS_ORIGINS` (use a temporary value such as `https://placeholder.netlify.app`, then replace with the real Netlify URL in step 5). No API key is needed with the default Pollinations config.
 
 Option B — Manual web service:
 
